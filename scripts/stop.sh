@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stop.sh - stops the Student Information System (skeleton)
+# stop.sh - removes containers and network (the data volume is kept)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,14 +24,34 @@ load_env() {
   set +a
 }
 
+remove_container() {
+  if docker ps -a --format '{{.Names}}' | grep -qx "$1"; then
+    docker rm -f "$1" > /dev/null
+    echo "[stop] removed container $1"
+  else
+    echo "[stop] container $1 not present"
+  fi
+}
+
+remove_network() {
+  if docker network inspect "$NETWORK_NAME" > /dev/null 2>&1; then
+    docker network rm "$NETWORK_NAME" > /dev/null
+    echo "[stop] removed network $NETWORK_NAME"
+  else
+    echo "[stop] network $NETWORK_NAME not present"
+  fi
+}
+
 main() {
   command -v docker > /dev/null 2>&1 || {
     echo "[stop] docker is not installed" >&2
     exit 1
   }
   load_env
-  echo "[stop] would stop $APP_CONTAINER and $DB_CONTAINER, remove $NETWORK_NAME"
-  echo "[stop] skeleton OK (real logic comes in a later PR)"
+  remove_container "$APP_CONTAINER"
+  remove_container "$DB_CONTAINER"
+  remove_network
+  echo "[stop] done (volume $VOLUME_NAME kept, use reset.sh to delete data)"
 }
 
 main "$@"
