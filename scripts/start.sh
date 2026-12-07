@@ -85,6 +85,22 @@ wait_for_db() {
   echo "[start] PostgreSQL is ready"
 }
 
+build_app() {
+  echo "[start] building image $IMAGE_NAME:$IMAGE_TAG"
+  docker build -q -t "$IMAGE_NAME:$IMAGE_TAG" "$PROJECT_ROOT" > /dev/null
+}
+
+start_app() {
+  if container_exists "$APP_CONTAINER"; then
+    docker rm -f "$APP_CONTAINER" > /dev/null
+  fi
+  docker run -d --name "$APP_CONTAINER" \
+    --network "$NETWORK_NAME" \
+    --env-file "$PROJECT_ROOT/.env" \
+    "$IMAGE_NAME:$IMAGE_TAG" > /dev/null
+  echo "[start] $APP_CONTAINER is running"
+}
+
 main() {
   command -v docker > /dev/null 2>&1 || {
     echo "[start] docker is not installed" >&2
@@ -95,7 +111,9 @@ main() {
   ensure_volume
   start_db
   wait_for_db
-  echo "[start] done (application container comes in a later PR)"
+  build_app
+  start_app
+  echo "[start] ready. Try: ./sis"
 }
 
 main "$@"
