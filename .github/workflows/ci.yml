@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh sis tests/integration.sh
+
+  unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake make libpqxx-dev libpq-dev libgtest-dev
+      - name: Configure
+        run: cmake -S . -B build -DSIS_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure
+
+  integration-tests:
+    runs-on: ubuntu-24.04
+    needs: [shellcheck, unit-tests]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: ./scripts/start.sh
+      - name: Run integration tests
+        run: ./tests/integration.sh
+      - name: Show container status on failure
+        if: failure()
+        run: |
+          ./scripts/status.sh || true
+          docker logs sis-db || true
+      - name: Stop the stack
+        if: always()
+        run: ./scripts/stop.sh
