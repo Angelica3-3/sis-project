@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# sis - runs the CLI inside the application container
+set -euo pipefail
+exec docker exec -i "${APP_CONTAINER:-sis-app}" /usr/local/bin/sis "$@"
