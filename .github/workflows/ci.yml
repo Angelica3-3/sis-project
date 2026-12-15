@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run shellcheck
-        run: shellcheck scripts/*.sh sis tests/integration.sh
+        run: shellcheck scripts/*.sh sis tests/*.sh
 
   unit-tests:
     runs-on: ubuntu-24.04
@@ -32,13 +32,15 @@ jobs:
   integration-tests:
     runs-on: ubuntu-24.04
     needs: [shellcheck, unit-tests]
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Start the stack
         run: ./scripts/start.sh
       - name: Run integration tests
         run: ./tests/integration.sh
+      - name: Run persistence test
+        run: ./tests/persistence.sh
       - name: Show container status on failure
         if: failure()
         run: |
